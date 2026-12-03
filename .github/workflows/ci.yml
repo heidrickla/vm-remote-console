@@ -12,6 +12,11 @@ permissions:
 env:
   CARGO_TERM_COLOR: never
   RUST_VERSION: 1.98.1
+  # With debug info the Linux build and test steps outgrew the hosted runner's free disk while
+  # tests/guest_rdp.rs built the RDP fixture; on a 6 GB ext4 volume they ran out of space, and
+  # without it they finish in 4.9 GB. The fixture's nested cargo build inherits both settings.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   deny:
