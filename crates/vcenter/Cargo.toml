@@ -1,0 +1,23 @@
+[package]
+name = "vcenter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "vCenter/vSphere REST client (session, tickets, power, devices, snapshots)"
+
+[dependencies]
+tokio.workspace = true
+hyper.workspace = true
+hyper-rustls.workspace = true
+hyper-util.workspace = true
+http-body-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+mks = { path = "../mks" }
+base64 = "0.22"
+tower-service = "0.3"
+http.workspace = true

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+# Keep archived Forge snapshots byte-for-byte, including their upstream line endings.
+patches/picky/** -text !eol
+patches/sspi/** -text !eol
+patches/winscard/** -text !eol

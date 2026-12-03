@@ -1,0 +1,54 @@
+name: Dependency policy
+
+# Advisories, licenses, bans and sources on every push, so a new RUSTSEC entry
+# or a regression in the lockfile shows red. Tests stay in the local gates.
+
+on:
+  push:
+    branches: [main, 'queue/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  deny:
+    name: cargo deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
+
+      - name: Rust toolchain
+        timeout-minutes: 15
+        run: |
+          r=1.29.1
+          i="$RUNNER_TEMP/rustup-init"
+          curl --proto '=https' --tlsv1.2 -sSf -o "$i" "https://static.rust-lang.org/rustup/archive/$r/x86_64-unknown-linux-gnu/rustup-init"
+          echo "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71  $i" | sha256sum -c -
+          chmod +x "$i"
+          "$i" -y --profile minimal --default-toolchain 1.98.1
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustc" --version | grep -F ' 1.98.1 '
+
+      - name: cargo-deny
+        timeout-minutes: 10
+        run: |
+          v=0.20.2
+          d=cargo-deny-$v-x86_64-unknown-linux-musl
+          curl -sSfL -o "$RUNNER_TEMP/$d.tar.gz" "https://github.com/EmbarkStudios/cargo-deny/releases/download/$v/$d.tar.gz"
+          echo "9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f  $RUNNER_TEMP/$d.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$d.tar.gz" --strip-components=1 -C "$HOME/.cargo/bin" "$d/cargo-deny"
+
+      - name: Dependency policy
+        timeout-minutes: 10
+        run: cargo deny check
+
+      # Check the crates.io releases represented by path and Git patches.
+      - name: Patched dependencies
+        timeout-minutes: 10
+        run: cargo run --locked -q -p deny-patched -- --config deny.toml -- --locked

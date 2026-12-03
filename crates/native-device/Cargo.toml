@@ -1,0 +1,26 @@
+[package]
+name = "native-device"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "IPC protocol and 32-bit native remote-device helper"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+
+[[bin]]
+name = "vmrc-native-device-helper"
+path = "src/main.rs"
+
+[dev-dependencies]
+tokio.workspace = true
+tokio-rustls = "0.26"
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+rcgen = "0.14"
+rustls.workspace = true
+sha1 = "0.10"

@@ -1,0 +1,22 @@
+# The gates a change passes before it lands: the README's local checks and the forge CI's two
+# dependency steps (.gitea/workflows/deny.yml).
+
+[[gate]]
+name = "fmt"
+command = ["cargo", "fmt", "--all", "--", "--check"]
+
+[[gate]]
+name = "clippy"
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
+
+[[gate]]
+name = "test"
+command = ["cargo", "nextest", "run", "--workspace", "--locked"]
+
+[[gate]]
+name = "deny"
+command = ["cargo", "deny", "check"]
+
+[[gate]]
+name = "deny-patched"
+command = ["cargo", "run", "--locked", "-q", "-p", "deny-patched", "--", "--config", "deny.toml", "--", "--locked"]

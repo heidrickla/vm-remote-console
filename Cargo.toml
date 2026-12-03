@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+# tools/deny-patched runs the advisory check with the patched crates as their crates.io releases.
+members = ["crates/mks", "crates/vcenter", "crates/app", "crates/native-device", "tools/deny-patched"]
+exclude = ["patches/picky", "patches/sspi", "patches/winscard", "patches/sctk-adwaita"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/heidrickla/vm-remote-console"
+
+[workspace.dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "process"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-rustls = { version = "0.27", features = ["ring"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+http = "1"
+http-body-util = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+anyhow = "1"
+parking_lot = "0.12"
+log = "0.4"
+env_logger = "0.11"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+dirs = "7"
+keyring = "4"
+cpal = "0.18"
+eframe = "0.37"
+egui = "0.37"
+rfd = "0.18"
+url = "2"
+
+# russh-util 0.52.0 without chrono (RUSTSEC-2026-0543): see patches/README.md.
+[patch.crates-io]
+russh-util = { path = "patches/russh-util" }
+# Keep the two RDP library paths and SSH on the same stable RSA dependency family.
+picky = { path = "patches/picky" }
+winscard = { path = "patches/winscard" }
+sspi = { path = "patches/sspi" }
+# sctk-adwaita 0.10.1 drawing titles with 0.11.1's skrifa renderer, without ab_glyph and ttf-parser
+# (RUSTSEC-2026-0192): see patches/sctk-adwaita/Cargo.toml.
+sctk-adwaita = { path = "patches/sctk-adwaita" }

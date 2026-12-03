@@ -1,0 +1,25 @@
+[package]
+name = "vmrc-rdp-fixture"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[dependencies]
+ironrdp-server = { git = "https://github.com/Devolutions/IronRDP.git", rev = "b13befa0db86f48f523a0b2b007e399f9811e0ec", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen = "0.14"
+sha2 = "0.10"
+anyhow = "1"
+async-trait = "0.1"
+ironrdp-displaycontrol = { git = "https://github.com/Devolutions/IronRDP.git", rev = "b13befa0db86f48f523a0b2b007e399f9811e0ec" }
+font8x8 = "0.3"
+
+# Share the application's reviewed crypto sources and stable RSA dependency family.
+[patch.crates-io]
+picky = { path = "../../patches/picky" }
+sspi = { path = "../../patches/sspi" }
+winscard = { path = "../../patches/winscard" }

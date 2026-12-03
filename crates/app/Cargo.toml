@@ -1,0 +1,64 @@
+[package]
+name = "vm-remote-console"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "VMRC-style remote console for vSphere: MKS protocol client with vCenter REST"
+
+[[bin]]
+name = "vm-remote-console"
+path = "src/main.rs"
+
+[dependencies]
+mks = { path = "../mks" }
+vcenter = { path = "../vcenter" }
+native-device = { path = "../native-device" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+log.workspace = true
+env_logger.workspace = true
+image.workspace = true
+dirs.workspace = true
+keyring.workspace = true
+cpal.workspace = true
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
+url.workspace = true
+tempfile = "3"
+anyhow.workspace = true
+parking_lot.workspace = true
+zeroize = "1"
+russh = { version = "0.65.4", default-features = false, features = ["ring", "rsa"] }
+vt100 = "0.18.1"
+ironrdp-connector = "0.12"
+ironrdp-core = "0.3"
+ironrdp-pdu = "0.11"
+ironrdp-session = "0.13"
+ironrdp-graphics = "0.11"
+ironrdp-dvc = "0.10"
+ironrdp-displaycontrol = "0.10"
+ironrdp-tokio = { version = "0.12", features = ["reqwest-rustls-ring"] }
+x509-cert = "0.3"
+tokio-rustls = "0.26"
+
+[package.metadata.wix]
+upgrade-guid = "3A7D5B41-0E2F-4E8B-9C61-2F5A8D7C9E13"
+path-guid = "8C1B4E7A-9D25-4F03-B6A8-71E3C2D5F90B"
+
+[dev-dependencies]
+rand = "0.10"
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+rcgen = "0.14"
+font8x8 = "0.3"
+egui_kittest = { version = "0.37", features = ["eframe", "wgpu"] }
+egui_system_font_provider = "0.37"
+hyper = { workspace = true, features = ["server"] }
+hyper-util.workspace = true
+http-body-util.workspace = true
+rustls.workspace = true

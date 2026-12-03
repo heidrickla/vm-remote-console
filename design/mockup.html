@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VM Remote Console — UI mockup (dark)</title>
+<style>
+:root{
+  --bg:#111318; --panel:#171a21; --panel2:#1c202a; --border:#2a2f3a;
+  --text:#d7dae0; --dim:#8a909c; --accent:#3b82f6; --accent2:#60a5fa;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+}
+body{margin:0;font:13px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh}
+/* menu bar */
+.menubar{display:flex;gap:2px;background:var(--panel);border-bottom:1px solid var(--border);padding:2px 6px}
+.menubar span{padding:3px 10px;border-radius:4px;cursor:default}
+.menubar span:hover{background:var(--panel2)}
+.menubar .title{margin-left:auto;color:var(--dim);font-size:12px}
+/* toolbar */
+.toolbar{display:flex;gap:4px;align-items:center;background:var(--panel2);border-bottom:1px solid var(--border);padding:4px 8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;background:#232838;border:1px solid var(--border);border-radius:5px;padding:4px 10px;color:var(--text);cursor:default;font-size:12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{border-color:#7f1d1d;color:var(--bad)}
+.sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+/* main */
+.main{display:grid;grid-template-columns:230px 1fr;min-height:0}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.sidebar h3{margin:10px 12px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.conn{padding:7px 12px;display:flex;justify-content:space-between;align-items:center;border-left:2px solid transparent}
+.conn:hover{background:var(--panel2)}
+.conn.active{background:var(--panel2);border-left-color:var(--accent)}
+.conn .name{font-size:12.5px}
+.conn .sub{font-size:11px;color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.ok{background:var(--ok)} .dot.off{background:#4b5563} .dot.warn{background:var(--warn)}
+.side-actions{margin-top:auto;padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:6px}
+/* console */
+.console{display:flex;flex-direction:column;min-width:0}
+.screen-wrap{flex:1;background:#05070a;display:grid;place-items:center;min-height:0;position:relative}
+.screen{width:86%;aspect-ratio:16/9;background:linear-gradient(160deg,#0d1b2a 0%,#0a0f1a 60%,#101828 100%);border:1px solid #1f2937;border-radius:4px;position:relative;overflow:hidden}
+.screen .boot{position:absolute;inset:0;display:grid;place-items:center;color:#9fb4c8;font-family:"Consolas",monospace;font-size:14px;text-align:left;line-height:1.6}
+.screen .cursor{position:absolute;left:58%;top:44%;width:14px;height:20px;background:#e5e7eb;clip-path:polygon(0 0,100% 62%,38% 62%,58% 100%,22% 100%,0 62%)}
+.badge{position:absolute;top:10px;left:10px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);color:var(--accent2);font-size:11px;padding:2px 8px;border-radius:10px}
+.badge.grab{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);color:var(--ok)}
+/* status bar */
+.status{display:flex;gap:14px;align-items:center;background:var(--panel);border-top:1px solid var(--border);padding:4px 10px;font-size:11.5px;color:var(--dim)}
+.status b{color:var(--text);font-weight:500}
+/* infobar */
+.infobar{display:flex;gap:8px;align-items:center;background:#2b2413;border-bottom:1px solid #4d3f16;padding:5px 10px;font-size:12px;color:#fcd34d}
+.infobar .btn{padding:2px 8px;font-size:11px}
+/* dropdown demo */
+.menu-demo{position:absolute;top:46px;left:8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px;z-index:5;width:260px}
+.menu-demo .mi{padding:5px 10px;border-radius:4px;display:flex;justify-content:space-between}
+.menu-demo .mi:hover{background:var(--accent);color:#fff}
+.menu-demo .mi small{color:var(--dim)}
+.menu-demo .divider{height:1px;background:var(--border);margin:4px 6px}
+.note{position:absolute;bottom:8px;right:10px;color:#475569;font-size:11px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="menubar">
+    <span>VM</span><span>Power</span><span>Devices</span><span>USB</span><span>Display</span><span>Help</span>
+    <span class="title">win2025-test — vCenter: test-vm-01</span>
+  </div>
+
+  <div class="toolbar">
+    <span class="btn primary">▶ Power on</span>
+    <span class="btn">⏻ Shut down</span>
+    <span class="btn">↺ Restart</span>
+    <span class="btn">⏸ Suspend</span>
+    <span class="sep"></span>
+    <span class="btn">⌨ Send Ctrl+Alt+Del</span>
+    <span class="btn">Aa Send text</span>
+    <span class="sep"></span>
+    <span class="btn">💿 CD/DVD</span>
+    <span class="btn">🔌 USB</span>
+    <span class="sep"></span>
+    <span class="btn">⛶ Fullscreen</span>
+    <span class="btn">🖼 Screenshot</span>
+    <span class="btn">⚙ Preferences</span>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <h3>Connections</h3>
+      <div class="conn active"><div><div class="name">test-vm-01</div><div class="sub">vcenter.example.com</div></div><span class="dot ok"></span></div>
+      <div class="conn"><div><div class="name">build-runner</div><div class="sub">Prod-2 · 192.0.2.12</div></div><span class="dot ok"></span></div>
+      <div class="conn"><div><div class="name">ubuntu-template</div><div class="sub">disconnected</div></div><span class="dot off"></span></div>
+      <div class="conn"><div><div class="name">ws2025-eval</div><div class="sub">ticket expired</div></div><span class="dot warn"></span></div>
+      <div class="side-actions">
+        <span class="btn" style="flex:1;justify-content:center">＋ New connection</span>
+        <span class="btn">⏏</span>
+      </div>
+    </div>
+
+    <div class="console">
+      <div class="infobar">
+        VMware Tools is not running.
+        <span class="btn">Install Tools</span><span class="btn">Restart VM</span><span class="btn">Dismiss</span>
+      </div>
+      <div class="screen-wrap">
+        <div class="screen">
+          <span class="badge grab">Input grabbed · Esc to release</span>
+          <div class="boot">
+            Windows Server 2025<br>
+            &nbsp;&nbsp;Starting services...<br>
+            &nbsp;&nbsp;login: administrator<br>
+            &nbsp;&nbsp;password: ▮▮▮▮▮▮▮▮<br>
+            &nbsp;&nbsp;PS C:\&gt; _
+          </div>
+          <div class="cursor"></div>
+          <div class="note">console canvas (MKS stream → framebuffer)</div>
+        </div>
+
+        <div class="menu-demo">
+          <div class="mi">Power on <small>F2</small></div>
+          <div class="mi">Shut down guest</div>
+          <div class="mi">Power off <small>hard</small></div>
+          <div class="mi">Restart guest</div>
+          <div class="mi">Reset <small>hard</small></div>
+          <div class="mi">Suspend</div>
+          <div class="divider"></div>
+          <div class="mi">Send Ctrl+Alt+Del</div>
+          <div class="mi">Send text…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span>State: <b>running</b></span>
+    <span>Guest: <b>Windows Server 2025</b></span>
+    <span>Resolution: <b>1920×1080 @60 Hz</b></span>
+    <span>Latency: <b>14 ms</b></span>
+    <span>Audio: <b>on</b></span>
+    <span style="margin-left:auto">🔒 thumbprint pinned · wss://vcenter:443/ticket/…</span>
+  </div>
+</div>
+</body>
+</html>

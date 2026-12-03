@@ -1,0 +1,24 @@
+#!/bin/sh
+top=$(git rev-parse --show-toplevel) || exit 1
+refs=$(mktemp) || exit 1
+trap 'rm -f "$refs"' EXIT HUP INT TERM
+cat > "$refs" || exit 1
+# A seal and a claim exist only for the forge, and GitHub is the one other destination, so a push
+# to GitHub skips forgeq and every other remote is checked: the forge has more names than any list
+# (several ssh aliases reach it). A GitHub form is matched up to the host's closing ':' or '/'.
+case $2 in
+    git@github.com:* | ssh://git@github.com/* | https://github.com/*) exit 0 ;;
+esac
+# Windows builds carry .exe, Linux builds no suffix.
+case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*) exe=.exe ;;
+    *) exe= ;;
+esac
+forgeq_bin="${FORGEQ_BIN:-$HOME/.forge-queue/bin/forgeq$exe}"
+forgeq_token="${FORGE_QUEUE_VIEW_TOKEN_FILE:-$HOME/.forge-queue/owner.token}"
+if [ ! -f "$forgeq_bin" ]; then
+    echo "pre-push: forgeq is missing at $forgeq_bin" >&2
+    exit 1
+fi
+# forgeq takes the queue URL from FORGE_QUEUE_URL or its own CLI configuration.
+"$forgeq_bin" --allow-http-lan --token-file "$forgeq_token" push check --repo "$top" --remote "$1" --refs-file "$refs"

@@ -1,0 +1,39 @@
+# cargo-deny configuration for vm-remote-console
+# Estate pattern: private licenses ignored, transitive unmaintained advisories ignored
+
+# Evaluate the graph cargo builds for this app: Linux (CI) and Windows (the app and the i686
+# native-device helper). macOS-only crates (async-dnssd and pin-utils under sspi) are never built.
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "i686-pc-windows-msvc",
+]
+
+[licenses]
+# Allow common open-source licenses used by the dependency tree
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "Zlib",
+    "0BSD",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "BSL-1.0",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+]
+private = { ignore = true }
+
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+]

@@ -1,0 +1,23 @@
+[package]
+name = "mks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "MKS remote console protocol client over WebSocket"
+
+[dependencies]
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+rustls.workspace = true
+rustls-native-certs = "0.8"
+sha2 = "0.10"
+thiserror.workspace = true
+log.workspace = true
+image.workspace = true
+url.workspace = true
+base64 = "0.22"
+
+[dev-dependencies]
