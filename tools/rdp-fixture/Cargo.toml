@@ -20,6 +20,8 @@ font8x8 = "0.3"
 
 # Share the application's reviewed crypto sources and stable RSA dependency family.
 [patch.crates-io]
+# In-house crates from heidrickla/maintained-rust-crates at d48b15ef402cc8f263ab04aa35cd52a092c2538f.
+pin-utils = { path = "../../patches/pin-utils-0.1.1" }
 picky = { path = "../../patches/picky" }
 sspi = { path = "../../patches/sspi" }
 winscard = { path = "../../patches/winscard" }

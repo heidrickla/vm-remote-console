@@ -2,7 +2,16 @@
 resolver = "2"
 # tools/deny-patched runs the advisory check with the patched crates as their crates.io releases.
 members = ["crates/mks", "crates/vcenter", "crates/app", "crates/native-device", "tools/deny-patched"]
-exclude = ["patches/picky", "patches/sspi", "patches/winscard", "patches/sctk-adwaita"]
+exclude = [
+    "patches/picky",
+    "patches/sspi",
+    "patches/winscard",
+    "patches/sctk-adwaita",
+    "patches/pin-utils-0.1.1",
+    "patches/zvariant-5.15.1",
+    "patches/zvariant_derive-5.15.1",
+    "patches/zbus_names-4.3.5",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -39,6 +48,11 @@ url = "2"
 
 # russh-util 0.52.0 without chrono (RUSTSEC-2026-0543): see patches/README.md.
 [patch.crates-io]
+# In-house crates from heidrickla/maintained-rust-crates at d48b15ef402cc8f263ab04aa35cd52a092c2538f.
+pin-utils = { path = "patches/pin-utils-0.1.1" }
+zvariant = { path = "patches/zvariant-5.15.1" }
+zvariant_derive = { path = "patches/zvariant_derive-5.15.1" }
+zbus_names = { path = "patches/zbus_names-4.3.5" }
 russh-util = { path = "patches/russh-util" }
 # Keep the two RDP library paths and SSH on the same stable RSA dependency family.
 picky = { path = "patches/picky" }

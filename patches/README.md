@@ -13,3 +13,10 @@ Each snapshot is from its namesake fork. The vendored SSPI `Cargo.toml` keeps th
 `russh-util` 0.52.0 comes from fork commit `35b26cd` and removes its dependency on Chrono. The root workspace checks the advisory status of all release versions represented here through `tools/deny-patched`.
 
 `sctk-adwaita` 0.10.1 is the crates.io release with its title text drawn by 0.11.1's skrifa renderer in place of ab_glyph, which removes ttf-parser (RUSTSEC-2026-0192) from the graph. winit 0.30 needs the 0.10 API, so only the title renderer and its dependencies change; the patch's `Cargo.toml` header lists the changes.
+
+The pinned zbus 5 family and Apple-target pin-utils are maintained in private Forge
+`heidrickla/maintained-rust-crates` at `d48b15ef402cc8f263ab04aa35cd52a092c2538f`. The workspace
+and standalone RDP fixture use local snapshots so clean builds can resolve them
+without private Forge credentials. The maintained source repository holds the
+standalone test lockfiles and the original pin-utils workflow. That workflow
+is excluded from the consumer snapshot.
