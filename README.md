@@ -165,7 +165,7 @@ cargo run -p vm-remote-console --example graphics
 cargo test --workspace --test copy_rect_perf -- --ignored --nocapture
 ```
 
-`cargo deny` matches advisories and yanks only to crates.io packages, so `tools/deny-patched` runs the advisory check again with each path or Git patch under `patches/` as its crates.io release; CI runs both.
+`cargo deny` matches advisories and yanks against crates.io releases. `tools/deny-patched` checks those release identities for inherited vulnerabilities and yanks, including path and Git patches. It also checks maintenance with full dependency coverage, using the actual local source for the three D-Bus snapshots only after verifying their contents against the reviewed in-house revision.
 
 The tests use synthetic framebuffer and audio samples and local HTTP/WebSocket servers. The ignored CopyRect workload reports elapsed time without a timing assertion.
 
