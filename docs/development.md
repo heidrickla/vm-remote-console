@@ -22,7 +22,7 @@ The demo runs the application against a loopback vCenter fixture, so no vSphere 
 | Dependency policy | `cargo deny check` |
 | Patched dependencies | `cargo run --locked -p deny-patched -- --config deny.toml` |
 
-`gates.toml` holds the same list. A change to the interface refreshes the README screenshots with the `screenshots` example (see the README's Screenshots section) and commits the changed images.
+`gates.toml` holds the same list. For interface changes, run the [screenshot example](usage.md#screenshots) and commit the changed images.
 
 ## Conventions
 
