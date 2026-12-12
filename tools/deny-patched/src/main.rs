@@ -1,9 +1,9 @@
 //! Runs `cargo deny check advisories` on a crate graph in which every crate cargo took from a path or
 //! git source in place of a published one (a `[patch]` fork, a git dependency) stands as the
 //! crates.io package of the same name and version. cargo-deny matches advisories and yanks against
-//! crates.io packages only, so without this a forked crate drops out of the check. Nothing lists the
-//! patched crates: they are read from the resolve graph of `cargo metadata` on every run, so adding
-//! or bumping a patch needs no change here.
+//! crates.io packages only, so without this a forked crate drops out of the check. Release
+//! identities come from the resolve graph. The maintained VMRC snapshots also get a second
+//! pass with their verified local identities for maintenance status.
 //!
 //! With --foreign-workspace the graph's workspace is a third party's, pinned by git revision (the
 //! browser client's IronRDP): its members are checked as their crates.io releases too.
@@ -13,12 +13,14 @@
 //!                     [--deny-arg <cargo-deny option>]... [-- <cargo metadata arguments>]
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 use serde_json::Value;
+
+mod maintained;
 
 const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";
 const CRATES_IO_SPARSE: &str = "sparse+https://index.crates.io/";
@@ -302,6 +304,28 @@ fn run_cargo_deny(
     Ok(status)
 }
 
+fn check(
+    args: &Options,
+    graph: &Value,
+    path: &Path,
+    config: Option<&Path>,
+    elsewhere: Option<&BTreeSet<(String, String)>>,
+) -> Result<std::process::ExitStatus, String> {
+    std::fs::write(path, graph.to_string())
+        .map_err(|e| format!("writing {}: {e}", path.display()))?;
+    let program = args
+        .cargo_deny
+        .as_deref()
+        .unwrap_or_else(|| OsStr::new("cargo-deny"));
+    let mut cmd = Command::new(program);
+    cmd.arg("deny").arg("--metadata-path").arg(path);
+    if let Some(config) = config {
+        cmd.arg("--config").arg(config);
+    }
+    cmd.args(&args.deny_args).args(["check", "advisories"]);
+    run_cargo_deny(&mut cmd, elsewhere)
+}
+
 fn run(args: Options) -> Result<ExitCode, String> {
     let json = if let Some(path) = &args.metadata {
         std::fs::read(path).map_err(|e| format!("reading {}: {e}", path.display()))?
@@ -327,6 +351,18 @@ fn run(args: Options) -> Result<ExitCode, String> {
     };
     let mut metadata: Value =
         serde_json::from_slice(&json).map_err(|e| format!("parsing the metadata: {e}"))?;
+    let project = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .ok_or("the audit tool is not in a project checkout")?;
+    let verified = if args.metadata.is_none()
+        && !args.foreign_workspace
+        && Path::new(str_field(&metadata, "workspace_root")) == project
+    {
+        maintained::verified(&metadata, project)?
+    } else {
+        BTreeSet::new()
+    };
     let members = member_versions(&metadata);
     let outcome = present_as_published(&mut metadata, args.foreign_workspace)?;
     if outcome.changed.is_empty() {
@@ -339,20 +375,49 @@ fn run(args: Options) -> Result<ExitCode, String> {
         println!("deny-patched: local path crate, not a release, left as it is: {line}");
     }
 
-    let rewritten = std::env::temp_dir().join(format!("deny-patched-{}.json", std::process::id()));
-    std::fs::write(&rewritten, metadata.to_string())
-        .map_err(|e| format!("writing {}: {e}", rewritten.display()))?;
-    let cargo_deny = args.cargo_deny.unwrap_or_else(|| "cargo-deny".into());
-    let mut cmd = Command::new(&cargo_deny);
-    cmd.arg("deny").arg("--metadata-path").arg(&rewritten);
-    if let Some(config) = &args.config {
-        cmd.arg("--config").arg(config);
-    }
-    cmd.args(&args.deny_args).args(["check", "advisories"]);
+    let work = tempfile::tempdir().map_err(|e| format!("creating audit scratch: {e}"))?;
+    let rewritten = work.path().join("graph.json");
     let elsewhere = args.metadata.is_some().then_some(&members);
-    let status = run_cargo_deny(&mut cmd, elsewhere);
-    let _ = std::fs::remove_file(&rewritten);
-    Ok(if status?.success() {
+    let passed = if verified.is_empty() {
+        check(
+            &args,
+            &metadata,
+            &rewritten,
+            args.config.as_deref(),
+            elsewhere,
+        )?
+        .success()
+    } else {
+        for package in array(&metadata, "packages") {
+            if verified.contains(str_field(package, "id"))
+                && !is_crates_io(field(package, "source"))
+            {
+                return Err(format!(
+                    "{} has no upstream release coverage",
+                    str_field(package, "name")
+                ));
+            }
+        }
+        let default = project.join("deny.toml");
+        let policy = args.config.as_deref().unwrap_or(&default);
+        let release_policy = work.path().join("release-advisories.toml");
+        std::fs::write(&release_policy, maintained::release_policy(policy)?)
+            .map_err(|e| format!("writing release advisory policy: {e}"))?;
+
+        println!("deny-patched: vulnerabilities and yanks on every upstream release identity");
+        let releases = check(
+            &args,
+            &metadata,
+            &rewritten,
+            Some(&release_policy),
+            elsewhere,
+        )?;
+        maintained::use_actual_sources(&mut metadata, &verified);
+        println!("deny-patched: full maintenance policy, with verified actual in-house source identities");
+        let maintenance = check(&args, &metadata, &rewritten, Some(policy), elsewhere)?;
+        releases.success() && maintenance.success()
+    };
+    Ok(if passed {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

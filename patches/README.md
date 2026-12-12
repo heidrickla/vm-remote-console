@@ -20,3 +20,13 @@ and standalone RDP fixture use local snapshots so clean builds can resolve them
 without private Forge credentials. The maintained source repository holds the
 standalone test lockfiles and the original pin-utils workflow. That workflow
 is excluded from the consumer snapshot.
+
+For the three D-Bus crates, the consumer source is identical to that Forge
+revision with the standalone `Cargo.lock` omitted. The consumer's own lock
+controls what the app builds. When an in-house snapshot changes, compare the
+source with its new reviewed Forge revision and update the expected digest in
+`tools/deny-patched/src/maintained.rs`. The digest hashes each sorted relative
+UTF-8 path, a NUL, the file size as a big-endian 64-bit integer, and the exact
+file bytes. Only a matching local package keeps its actual source in the
+maintenance audit. The release audit still checks its upstream identity for
+inherited vulnerabilities and yanks.
