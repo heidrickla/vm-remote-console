@@ -3428,7 +3428,7 @@ dependencies = [
 name = "mks"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "futures-util",
  "image",
  "log",
@@ -6690,7 +6690,7 @@ dependencies = [
 name = "vcenter"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "http",
  "http-body-util",
  "hyper",
