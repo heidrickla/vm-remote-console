@@ -18,6 +18,6 @@ serde_json.workspace = true
 thiserror.workspace = true
 url.workspace = true
 mks = { path = "../mks" }
-base64 = "0.22"
+base64 = "0.23"
 tower-service = "0.3"
 http.workspace = true
