@@ -56,8 +56,8 @@ tokio-tungstenite.workspace = true
 futures-util.workspace = true
 rcgen = "0.14"
 font8x8 = "0.3"
-egui_kittest = { version = "0.37", features = ["eframe", "wgpu"] }
-egui_system_font_provider = "0.37"
+egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
+egui_system_font_provider = "0.38"
 hyper = { workspace = true, features = ["server"] }
 hyper-util.workspace = true
 http-body-util.workspace = true

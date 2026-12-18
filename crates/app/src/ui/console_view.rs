@@ -69,7 +69,7 @@ impl ConsoleView {
                 {
                     let mut image = egui::ColorImage::from_rgba_unmultiplied(size, &fb.pixels);
                     if app.config.swap_red_blue {
-                        for p in &mut image.pixels {
+                        for p in image.pixels_mut() {
                             *p = egui::Color32::from_rgba_unmultiplied(p.b(), p.g(), p.r(), p.a());
                         }
                     }
@@ -92,7 +92,7 @@ impl ConsoleView {
                     ui.label("Updating framebuffer");
                     return;
                 };
-                texture.size()
+                texture.resolution()
             }
         };
         let available = ui.available_size();
