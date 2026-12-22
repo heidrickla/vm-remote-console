@@ -10,7 +10,20 @@ cd vm-remote-console
 cargo run --locked -p vm-remote-console --example demo
 ```
 
-The demo runs the application against a loopback vCenter fixture, so no vSphere account is needed. Linux builds need `libasound2-dev` and `pkg-config`.
+The demo runs the application against a loopback vCenter fixture, so no vSphere account is needed. A window titled "VM Remote Console - Local Fixture" opens signed in, with two VMs, Demo Linux in a Development group and Demo Windows, and both consoles open as tabs. Clicking the Demo Linux console and typing shows each key's scan code on the simulated guest. Closing the window stops the fixture. Add `-- --compact` for a small window or `-- --software` for the CPU renderer.
+
+Building needs Rust 1.98 or newer, with the MSVC build tools on Windows, and `libasound2-dev` and `pkg-config` on Linux. `cargo run --release --locked -p vm-remote-console` runs the application itself.
+
+Local ISO and USB devices also need the 32-bit helper, on Windows. The application finds it under the matching target profile:
+
+```powershell
+rustup target add i686-pc-windows-msvc
+cargo build --release --locked -p native-device --target i686-pc-windows-msvc
+```
+
+## Packages
+
+`packaging/` holds the package definitions, and [the release workflow](../.github/workflows/release.yml) builds them for a tag `v<version>` that matches `Cargo.toml`. Before publishing, it runs `check.sh` or `check.ps1` on clean machines: install, start, upgrade, remove.
 
 ## Before a pull request
 

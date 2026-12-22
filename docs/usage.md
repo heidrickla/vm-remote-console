@@ -62,14 +62,9 @@ If a VM task needs an answer, the application displays the VM's question and cho
 
 The native device backend uses the installed VMware Remote Console 12.0.2 device libraries through a separate 32-bit helper. The application keeps the console and device controls in its own interface. VMware's USB arbitration service supplies local USB discovery and ownership. The desktop must resolve and reach the ESXi hostname supplied by vCenter's device ticket.
 
-Install the helper beside the application:
+The Windows installer puts the helper beside the application. VMware Remote Console is Broadcom's and has to be installed separately.
 
-```powershell
-rustup target add i686-pc-windows-msvc
-cargo install --locked --git https://github.com/heidrickla/vm-remote-console native-device --target i686-pc-windows-msvc
-```
-
-In a clone, `cargo build -p native-device --target i686-pc-windows-msvc` builds it; development builds find the 32-bit helper under the matching target profile. Device tickets travel through private process pipes and stay out of command arguments, configuration files and logs.
+Device tickets travel through private process pipes and stay out of command arguments, configuration files and logs.
 
 ## Components
 
@@ -107,6 +102,15 @@ cargo build --manifest-path tools/rdp-fixture/Cargo.toml
 cargo run --locked -p vm-remote-console --example screenshots -- docs/screenshots tools/rdp-fixture/target/debug/vmrc-rdp-fixture
 ```
 
+## Settings and removal
+
+| System | Settings | Saved passwords |
+|---|---|---|
+| Windows | `%APPDATA%\vm-remote-console` | Credential Manager |
+| Linux | `~/.config/vm-remote-console` | The desktop's keyring (Secret Service) |
+
+Removing the application keeps both. Delete them there to clear them.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -114,7 +118,7 @@ cargo run --locked -p vm-remote-console --example screenshots -- docs/screenshot
 | Linux build stops at `alsa-sys` with "The system library `alsa` required by crate `alsa-sys` was not found" | Install `libasound2-dev` and `pkg-config`, then rerun the build |
 | Connecting shows "Certificate not verified" with a SHA-256 fingerprint | Compare the fingerprint with the vCenter certificate, then accept it; the pin is saved for that endpoint |
 | The guest display does not follow window resizing | Install VMware Tools in the guest and give the VM at least 32 MB of video memory while it is powered off |
-| Removable Devices reports that the 32-bit helper is not installed | Install the `native-device` helper for `i686-pc-windows-msvc` as shown above |
+| Removable Devices reports that the 32-bit helper is not installed | Install the application with its Windows installer, or [build the helper](development.md#build-and-run) for a source build |
 
 ## Checks
 

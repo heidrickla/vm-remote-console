@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Windows package, for every user of the computer, with nothing to answer. From the root:
+     wix build packaging/vm-remote-console.wxs -arch x64 -d Version=<x.y.z> -d App=<folder> -d Helper=<folder> -o <msi>
+     Settings and saved logins belong to each user and stay when the package is removed. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="VM Remote Console" Manufacturer="heidrickla" Version="$(var.Version)"
+           UpgradeCode="3A7D5B41-0E2F-4E8B-9C61-2F5A8D7C9E13" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/heidrickla/vm-remote-console" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="VM Remote Console" />
+    </StandardDirectory>
+    <Feature Id="Main">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="App" Source="$(var.App)\vm-remote-console.exe" KeyPath="yes">
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="VM Remote Console" Advertise="yes" />
+        </File>
+      </Component>
+      <!-- The 32-bit helper for local ISO and USB devices; the app looks for it beside itself. -->
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.Helper)\vmrc-native-device-helper.exe" KeyPath="yes" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="target\licenses.txt" Name="LICENSES.txt" KeyPath="yes" />
+      </Component>
+    </Feature>
+    <StandardDirectory Id="ProgramMenuFolder" />
+  </Package>
+</Wix>

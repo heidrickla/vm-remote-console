@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VM Remote Console
+Comment=Open vSphere VM consoles, SSH and RDP in one window
+Exec=vm-remote-console
+Icon=video-display
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=vSphere;vCenter;ESXi;VMRC;SSH;RDP;
+StartupWMClass=vm-remote-console

@@ -20,6 +20,8 @@ pub fn native_options(config: &Config) -> NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1200.0, 800.0])
             .with_min_inner_size([800.0, 600.0])
+            // Matches packaging/vm-remote-console.desktop, so the window gets its launcher's name and icon.
+            .with_app_id("vm-remote-console")
             .with_title("VM Remote Console"),
         ..Default::default()
     }

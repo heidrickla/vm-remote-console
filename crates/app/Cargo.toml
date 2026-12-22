@@ -46,10 +46,6 @@ ironrdp-tokio = { version = "0.12", features = ["reqwest-rustls-ring"] }
 x509-cert = "0.3"
 tokio-rustls = "0.26"
 
-[package.metadata.wix]
-upgrade-guid = "3A7D5B41-0E2F-4E8B-9C61-2F5A8D7C9E13"
-path-guid = "8C1B4E7A-9D25-4F03-B6A8-71E3C2D5F90B"
-
 [dev-dependencies]
 rand = "0.10"
 tokio-tungstenite.workspace = true

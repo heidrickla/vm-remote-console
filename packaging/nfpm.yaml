@@ -1,0 +1,61 @@
+# The Debian and Arch packages: VERSION=<x.y.z> nfpm package -f packaging/nfpm.yaml -p deb|archlinux
+# from the repository root, after packaging/licenses.sh and a release build.
+name: vm-remote-console
+arch: amd64
+version: ${VERSION}
+release: "1"
+section: net
+priority: optional
+maintainer: heidrickla <6357770+heidrickla@users.noreply.github.com>
+description: |
+  Desktop console for vSphere VMs, SSH and RDP
+  Shows the vCenter inventory and VM settings, opens VM consoles with display,
+  input and sound, and keeps SSH and RDP sessions in the same window.
+homepage: https://github.com/heidrickla/vm-remote-console
+license: MIT
+contents:
+  - src: target/release/vm-remote-console
+    dst: /usr/bin/vm-remote-console
+  - src: packaging/vm-remote-console.desktop
+    dst: /usr/share/applications/vm-remote-console.desktop
+  - src: target/licenses.txt
+    dst: /usr/share/doc/vm-remote-console/copyright
+    packager: deb
+  - src: target/licenses.txt
+    dst: /usr/share/licenses/vm-remote-console/LICENSE
+    packager: archlinux
+# Everything after libasound is opened at run time, so no tool lists it.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.39)
+      - libgcc-s1
+      - libasound2t64
+      - libwayland-client0
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+      - libegl1
+      - libvulkan1
+      - mesa-vulkan-drivers | vulkan-icd
+    recommends:
+      - gnome-keyring | org.freedesktop.secrets
+      - xdg-desktop-portal
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+      - alsa-lib
+      - wayland
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libx11
+      - libxcursor
+      - libxi
+      - libglvnd
+      - vulkan-icd-loader
+archlinux:
+  packager: heidrickla <6357770+heidrickla@users.noreply.github.com>
