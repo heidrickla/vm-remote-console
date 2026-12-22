@@ -8,6 +8,7 @@ $link = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\VM Rem
 $settings = Join-Path $env:APPDATA 'vm-remote-console'
 
 function Invoke-Msi([string]$Verb, [string]$Msi) {
+    Write-Host "msiexec $Verb $(Split-Path -Leaf $Msi)"
     $log = Join-Path ([IO.Path]::GetTempPath()) "vm-remote-console$Verb.log"
     $p = Start-Process msiexec.exe -ArgumentList $Verb.Replace('-', '/'), "`"$Msi`"", '/qn', '/norestart', '/l*v', "`"$log`"" -Wait -PassThru
     if ($p.ExitCode) { Get-Content $log -Tail 30; throw "msiexec $Verb ended with $($p.ExitCode)" }
@@ -28,13 +29,23 @@ function Test-Installed {
     }
     $p = Start-Process $app -PassThru
     $deadline = (Get-Date).AddSeconds(60)
-    do { Start-Sleep -Milliseconds 500; $p.Refresh() } until ($p.HasExited -or $p.MainWindowTitle -or (Get-Date) -gt $deadline)
-    Start-Sleep 5; $p.Refresh()
+    do { Start-Sleep -Milliseconds 500; Test-Size $p } until ($p.HasExited -or $p.MainWindowTitle -or (Get-Date) -gt $deadline)
+    foreach ($half in 1..10) { Start-Sleep -Milliseconds 500; Test-Size $p }
     if ($p.HasExited) { throw "the program ended with $($p.ExitCode)" }
-    $title = $p.MainWindowTitle
+    $title, $size = $p.MainWindowTitle, $p.PrivateMemorySize64
     $p.Kill(); $p.WaitForExit()
     if ($title -ne 'VM Remote Console') { throw "no window (title '$title')" }
-    "started: $($found[0].DisplayVersion)"
+    Write-Host "started: $($found[0].DisplayVersion), $([int]($size / 1MB)) MB"
+}
+
+# A program that takes all the memory takes the machine with it, and the reason with that.
+function Test-Size($Program) {
+    $Program.Refresh()
+    if (-not $Program.HasExited -and $Program.PrivateMemorySize64 -gt 1GB) {
+        $size, $cpu = [int]($Program.PrivateMemorySize64 / 1MB), $Program.CPU
+        $Program.Kill()
+        throw "the program took $size MB (processor time $cpu s)"
+    }
 }
 
 $Old = (Resolve-Path $Old).Path; $New = (Resolve-Path $New).Path

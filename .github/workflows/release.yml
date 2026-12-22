@@ -97,6 +97,7 @@ jobs:
           msi 0.0.1 older/older.msi
           rm -f dist/*.wixpdb
       - name: Install, start, upgrade and remove
+        timeout-minutes: 10
         shell: pwsh
         run: packaging/check.ps1 older/older.msi (Get-Item dist/*.msi).FullName
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
