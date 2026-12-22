@@ -13,11 +13,11 @@ function Invoke-Msi([string]$Verb, [string]$Msi) {
     if ($p.ExitCode) { Get-Content $log -Tail 30; throw "msiexec $Verb ended with $($p.ExitCode)" }
 }
 function Get-Installed {
-    @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
-        Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'VM Remote Console' })
+    Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+        Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'VM Remote Console' }
 }
 function Test-Installed {
-    $found = Get-Installed
+    $found = @(Get-Installed)
     if ($found.Count -ne 1) { throw "$($found.Count) copies are listed as installed" }
     foreach ($f in $app, (Join-Path $folder 'vmrc-native-device-helper.exe'), (Join-Path $folder 'LICENSES.txt'), $link) {
         if (-not (Test-Path -LiteralPath $f)) { throw "missing: $f" }
@@ -43,7 +43,7 @@ New-Item -ItemType Directory -Force $settings | Out-Null
 Set-Content (Join-Path $settings 'kept') 'kept'
 Invoke-Msi '-i' $New; Test-Installed
 Invoke-Msi '-x' $New
-if ((Get-Installed).Count) { throw 'still listed as installed' }
+if (@(Get-Installed).Count) { throw 'still listed as installed' }
 foreach ($f in $folder, $link) { if (Test-Path -LiteralPath $f) { throw "left behind: $f" } }
 if (-not (Test-Path (Join-Path $settings 'kept'))) { throw 'the settings were removed' }
 'OK: installed, started, upgraded, started and removed; the settings stayed'
