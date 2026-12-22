@@ -25,6 +25,13 @@ cargo build --release --locked -p native-device --target i686-pc-windows-msvc
 
 `packaging/` holds the package definitions, and [the release workflow](../.github/workflows/release.yml) builds them for a tag `v<version>` that matches `Cargo.toml`. Before publishing, it runs `check.sh` or `check.ps1` on clean machines: install, start, upgrade, remove.
 
+## Releases
+
+1. Set the version in `Cargo.toml`, run `cargo check` to update `Cargo.lock`, and put the new file names in the README's Install section.
+2. Give [CHANGELOG.md](../CHANGELOG.md) a dated section for the version. The workflow uses it as the release's notes.
+3. Start the release workflow by hand on GitHub. It builds and checks everything and publishes nothing.
+4. Push the tag `v<version>`. The same workflow then publishes the release with the MSI, the `.deb`, the `.pkg.tar.zst` and `SHA256SUMS`.
+
 ## Before a pull request
 
 | Check | Command |

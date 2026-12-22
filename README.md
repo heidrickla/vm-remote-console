@@ -1,25 +1,39 @@
 # VM Remote Console
 
-Native Rust desktop console for vSphere: vCenter inventory and VM settings, MKS display and input over WebSocket, and native SSH and RDP tabs, in one egui window.
+Work on your vSphere virtual machines from Windows or Linux without a browser: the vCenter inventory, VM consoles, VM settings and SSH and RDP sessions in one window, written in Rust.
 
 ![Two VM consoles open beside the vCenter inventory with a local Development group](docs/screenshots/console-linux.jpg)
 
-## Quick start
+## Install
 
-1. Download the package for your system from the [latest release](https://github.com/heidrickla/vm-remote-console/releases/latest) and install it. It asks no questions.
+It asks no questions on any system.
 
-   | System | File | Install |
-   |---|---|---|
-   | Windows 10 or 11, x64 | `.msi` | Double-click it. If Windows shows "Windows protected your PC", the file is unsigned: choose More info, Run anyway |
-   | Ubuntu 24.04, Debian 13 or newer | `.deb` | `sudo apt install ./vm-remote-console_*.deb` |
-   | Arch Linux | `.pkg.tar.zst` | `sudo pacman -U vm-remote-console-*.pkg.tar.zst` |
+- Windows 10 or 11, x64: download [vm-remote-console-0.1.0-x64.msi](https://github.com/heidrickla/vm-remote-console/releases/download/v0.1.0/vm-remote-console-0.1.0-x64.msi) and double-click it. The file is unsigned. If Windows shows "Windows protected your PC", choose More info, then Run anyway.
+- Ubuntu 24.04 or Debian 13, or newer:
 
-2. Start VM Remote Console from the application menu.
-3. Open Connection, New connection, enter the vCenter hostname and account, and double-click a powered-on VM.
+  ```sh
+  curl -fLO https://github.com/heidrickla/vm-remote-console/releases/download/v0.1.0/vm-remote-console_0.1.0-1_amd64.deb
+  sudo apt install ./vm-remote-console_0.1.0-1_amd64.deb
+  ```
 
-The release's `SHA256SUMS` lists each file's checksum. Installing a newer package upgrades the application. Removing it, in Windows Settings or with the package manager, leaves your settings and saved logins in place; [the usage guide](docs/usage.md#settings-and-removal) says where they are.
+- Arch Linux:
 
-To try it without a vSphere account, [run the local fixture](docs/development.md#build-and-run) from a clone.
+  ```sh
+  curl -fLO https://github.com/heidrickla/vm-remote-console/releases/download/v0.1.0/vm-remote-console-0.1.0-1-x86_64.pkg.tar.zst
+  sudo pacman -U vm-remote-console-0.1.0-1-x86_64.pkg.tar.zst
+  ```
+
+The [release](https://github.com/heidrickla/vm-remote-console/releases/latest) also has `SHA256SUMS` with each file's checksum. Installing a newer package upgrades the application. Removing it, in Windows Settings or with the package manager, leaves your settings and saved logins in place; [the usage guide](docs/usage.md#settings-and-removal) says where they are.
+
+## Open your first console
+
+1. Start VM Remote Console from the Start menu or the application menu.
+2. Choose Connection, New connection. Enter the vCenter's name, such as `vcenter.example.com`, and your account, then Connect.
+3. If the vCenter has a certificate of its own, the dialog shows its SHA-256 fingerprint. Compare it, then accept it; it is remembered for that server.
+4. Double-click a powered-on VM. Its console opens in a tab. Click the picture to type into it, and press Escape to release the keyboard and mouse.
+5. Right-click the VM for power actions, Virtual Machine Settings, Save screenshot, and Guest connections, which opens SSH or RDP to the guest in a tab beside the console.
+
+No vCenter at hand? [Run the demo](docs/development.md#build-and-run) from a clone. It has two simulated VMs.
 
 ## Requirements
 
@@ -39,9 +53,10 @@ To try it without a vSphere account, [run the local fixture](docs/development.md
 | Guest connections | Open SSH or RDP inside the same window from a VM profile or a saved standalone server. SSH supports passwords and private keys. |
 | VM administration | Change power state and edit VM hardware and options. The hardware editor covers virtual disk capacity and placement, datastore ISO images, and host USB devices. |
 | Local media | On supported Windows setups, [connect an ISO or USB device](docs/usage.md#local-removable-devices) from your desktop. |
+| Security | Passwords go to the operating system's credential store. A certificate or SSH key you accepted is remembered for that server, and a change is shown. Connections use post-quantum key exchange where the server offers it. |
 | Preferences | Choose dark, light or system theme, configure connection proxies and display scaling, and control hardware acceleration and audio. Connection quality bars show TCP and proxy timing. |
 
-Passwords use the operating system's credential store. Certificate pins are stored for the endpoint after you review its fingerprint. The [usage guide](docs/usage.md) covers saved accounts, display shortcuts, connection quality, media and troubleshooting.
+The [usage guide](docs/usage.md) covers saved accounts, display shortcuts, connection quality, media and troubleshooting.
 
 ![Hardware settings in the local fixture](docs/screenshots/vm-settings-hardware.jpg)
 
@@ -59,7 +74,8 @@ See the [full fixture gallery](docs/usage.md#screenshots) for inventory, setting
 | [docs/protocol-mks.md](docs/protocol-mks.md) | MKS wire format |
 | [docs/provider-architecture.md](docs/provider-architecture.md) | Planned concurrent vCenter and Proxmox connections |
 | [patches/README.md](patches/README.md) | Patched dependencies |
-| [docs/development.md](docs/development.md) | Building from source, checks, packages and pull requests |
+| [docs/development.md](docs/development.md) | Contribution guide: building from source, checks, packages, releases |
+| [CHANGELOG.md](CHANGELOG.md) | Changes by version |
 
 ## License
 
