@@ -164,7 +164,7 @@ impl Fixture {
             rcgen::generate_simple_self_signed(vec!["localhost".into(), "127.0.0.1".into()])?;
         let certificate = certified.cert.der().clone();
         let pin = mks::tls::thumbprint_of(std::slice::from_ref(&certificate)).expect("certificate");
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         let tls = rustls::ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()?
             .with_no_client_auth()

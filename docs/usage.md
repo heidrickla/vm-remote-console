@@ -29,7 +29,7 @@
 
 ## Behavior
 
-TLS uses system certificate roots. If verification fails, the dialog shows the endpoint and its SHA-256 fingerprint for explicit acceptance. Accepted certificates are pinned per endpoint. Passwords use the operating system credential store; preferences and certificate pins use the user's configuration directory.
+TLS uses system certificate roots. If verification fails, the dialog shows the endpoint and its SHA-256 fingerprint for explicit acceptance. Accepted certificates are pinned per endpoint. Key exchange prefers the post-quantum hybrid X25519MLKEM768 (mlkem768x25519-sha256 over SSH) and falls back to classical groups for hosts without it. Passwords use the operating system credential store; preferences and certificate pins use the user's configuration directory.
 
 Saved vCenter logins use the most recently successful account for each host. Expired sessions renew once automatically; a refused login opens the connection dialog with its host and username selected. Choose Forget this saved login to remove an account. Disabling Remember vCenter logins stops automatic sign-in and removes its saved passwords. Guest profiles have their own Remember in credential store control.
 

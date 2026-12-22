@@ -11,25 +11,43 @@ use zeroize::Zeroizing;
 
 #[tokio::test]
 async fn rdp_tls_identity_gates_credential_exchange_and_hides_the_pre_tls_username() {
-    use tokio_rustls::rustls::{pki_types::PrivatePkcs8KeyDer, ServerConfig};
+    use tokio_rustls::rustls::{
+        crypto::aws_lc_rs, pki_types::PrivatePkcs8KeyDer, version, NamedGroup, ServerConfig,
+    };
     let rcgen::CertifiedKey { cert, signing_key } =
         rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
     let certificate = cert.der().clone();
     let fingerprint = mks::tls::thumbprint_of(std::slice::from_ref(&certificate)).unwrap();
-    let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
-    let config = ServerConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(
-            vec![certificate],
-            PrivatePkcs8KeyDer::from(signing_key.serialize_der()).into(),
-        )
-        .unwrap();
-    for pin in ["".to_owned(), "00".repeat(32), fingerprint.clone()] {
+    // A current host, one with only X25519, and an older one with only TLS 1.2 and P-256.
+    let current = (NamedGroup::X25519MLKEM768, &version::TLS13);
+    let config = |(group, version)| {
+        let mut provider = aws_lc_rs::default_provider();
+        if group != NamedGroup::X25519MLKEM768 {
+            provider.kx_groups.retain(|g| g.name() == group);
+        }
+        ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_protocol_versions(&[version])
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![certificate.clone()],
+                PrivatePkcs8KeyDer::from(signing_key.serialize_der()).into(),
+            )
+            .unwrap()
+    };
+    for (pin, host) in [
+        ("".to_owned(), current),
+        ("00".repeat(32), current),
+        (fingerprint.clone(), current),
+        (fingerprint.clone(), (NamedGroup::X25519, &version::TLS13)),
+        (
+            fingerprint.clone(),
+            (NamedGroup::secp256r1, &version::TLS12),
+        ),
+    ] {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
-        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config.clone()));
+        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config(host)));
         let server = tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut header = [0; 4];
@@ -48,10 +66,12 @@ async fn rdp_tls_identity_gates_credential_exchange_and_hides_the_pre_tls_userna
             .unwrap();
             socket.write_all(&response).await.unwrap();
             let Ok(mut tls) = acceptor.accept(socket).await else {
-                return false;
+                return None;
             };
             let mut bytes = [0; 4096];
-            matches!(tls.read(&mut bytes).await, Ok(n) if n > 0)
+            let sent = matches!(tls.read(&mut bytes).await, Ok(n) if n > 0);
+            let group = tls.get_ref().1.negotiated_key_exchange_group();
+            sent.then(|| group.unwrap().name())
         });
         let profile = GuestProfile {
             id: 1,
@@ -81,11 +101,15 @@ async fn rdp_tls_identity_gates_credential_exchange_and_hides_the_pre_tls_userna
         .await
         .unwrap()
         .unwrap_err();
-        let sent_authentication = server.await.unwrap();
+        let authenticated_over = server.await.unwrap();
         if pin == fingerprint {
-            assert!(sent_authentication, "verified server did not reach CredSSP");
+            assert_eq!(
+                authenticated_over,
+                Some(host.0),
+                "verified server did not reach CredSSP"
+            );
         } else {
-            assert!(!sent_authentication);
+            assert_eq!(authenticated_over, None);
             assert!(error.to_string().contains(&fingerprint));
         }
     }

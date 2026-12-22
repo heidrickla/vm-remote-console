@@ -23,9 +23,9 @@ repository = "https://github.com/heidrickla/vm-remote-console"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "process"] }
 tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
 futures-util = "0.3"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 hyper = { version = "1", features = ["client", "http1"] }
-hyper-rustls = { version = "0.27", features = ["ring"] }
+hyper-rustls = "0.27"
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 http = "1"
 http-body-util = "0.1"
@@ -45,6 +45,15 @@ eframe = "0.38"
 egui = "0.38"
 rfd = "0.18"
 url = "2"
+
+# Decrypting a private key takes seconds in an unoptimized bcrypt, which outran the SSH
+# tests' deadline on a busy machine.
+[profile.dev.package.bcrypt-pbkdf]
+opt-level = 3
+[profile.dev.package.blowfish]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
 
 # russh-util 0.52.0 without chrono (RUSTSEC-2026-0543): see patches/README.md.
 [patch.crates-io]

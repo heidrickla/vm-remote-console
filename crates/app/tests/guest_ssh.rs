@@ -111,15 +111,24 @@ impl server::Handler for Server {
 
 #[tokio::test]
 async fn native_ssh_verifies_identity_before_authentication_and_runs_an_interactive_terminal() {
-    exercise(false).await;
+    exercise(false, russh::kex::MLKEM768X25519_SHA256).await;
 }
 
 #[tokio::test]
 async fn native_ssh_decrypts_a_private_key_before_verified_public_key_authentication() {
-    exercise(true).await;
+    exercise(true, russh::kex::CURVE25519).await;
 }
 
-async fn exercise(encrypted_key: bool) {
+#[test]
+fn ssh_offers_the_hybrid_first() {
+    assert_eq!(
+        russh::Preferred::default().kex[0],
+        russh::kex::MLKEM768X25519_SHA256
+    );
+}
+
+/// Runs the session against a server with only the key exchange `kex`.
+async fn exercise(encrypted_key: bool, kex: russh::kex::Name) {
     let key =
         russh::keys::PrivateKey::random(&mut rand::rng(), russh::keys::Algorithm::Ed25519).unwrap();
     let fingerprint = key
@@ -148,6 +157,10 @@ async fn exercise(encrypted_key: bool) {
         keys: vec![key],
         auth_rejection_time: std::time::Duration::ZERO,
         auth_rejection_time_initial: Some(std::time::Duration::ZERO),
+        preferred: russh::Preferred {
+            kex: vec![kex].into(),
+            ..Default::default()
+        },
         ..Default::default()
     });
     let task = tokio::spawn(async move {

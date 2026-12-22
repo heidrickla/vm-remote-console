@@ -33,7 +33,7 @@ tempfile = "3"
 anyhow.workspace = true
 parking_lot.workspace = true
 zeroize = "1"
-russh = { version = "0.66.1", default-features = false, features = ["ring", "rsa", "key-encryption"] }
+russh = { version = "0.66.1", default-features = false, features = ["ring", "rsa", "key-encryption", "kex-mlkem"] }
 vt100 = "0.18.1"
 ironrdp-connector = "0.12"
 ironrdp-core = "0.3"
