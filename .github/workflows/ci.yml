@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   CARGO_TERM_COLOR: never
   RUST_VERSION: 1.98.1
@@ -40,29 +44,82 @@ jobs:
       - name: Patched dependencies
         run: cargo run --locked -q -p deny-patched -- --config deny.toml -- --locked
 
-  build-test:
-    name: Build and test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  linux:
+    name: Linux tests and both lints
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Rust toolchain
-        shell: bash
-        run: rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy -c rustfmt && rustup default "$RUST_VERSION"
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy -c rustfmt -t x86_64-pc-windows-gnu && rustup default "$RUST_VERSION"
       - name: Linux audio headers
-        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      # The C compiler for the Windows lint: ring and AWS-LC compile C in their build scripts.
+      - name: zig and cargo-zigbuild
+        timeout-minutes: 10
+        run: |
+          get() { curl --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 20 -sSfL -o "$RUNNER_TEMP/$1" "$2/$1"; echo "$3  $RUNNER_TEMP/$1" | sha256sum -c -; }
+          # The Python package of zig 0.16.0: ziglang.org sent its archive in 98 s, PyPI sends it in a few.
+          z=ziglang-0.16.0-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl
+          get "$z" https://files.pythonhosted.org/packages/3e/ed/7b79023aa27ceb5d461ecf761181e7c33c57bbc1a6256a39535d1c7083d2 9fcda73f62b851dd72a54b710ad40a209896db14cfb13649e62191243556342b
+          b=cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz
+          get "$b" https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.0 52be2cb85ad3875682564a29bac1832b2ab3db68b1c504765c92d5249cc9b96f
+          mkdir "$RUNNER_TEMP/zigbuild"
+          unzip -q "$RUNNER_TEMP/$z" -d "$RUNNER_TEMP"
+          tar -xJf "$RUNNER_TEMP/$b" -C "$RUNNER_TEMP/zigbuild"
+          install -m 755 "$(find "$RUNNER_TEMP/zigbuild" -type f -name cargo-zigbuild)" "$HOME/.cargo/bin/"
+          chmod +x "$RUNNER_TEMP/ziglang/zig"
+          echo "$RUNNER_TEMP/ziglang" >> "$GITHUB_PATH"
+      # The dependencies' builds and the RDP fixture, kept per patches/ and lock files; a changed lock
+      # starts from the last cache. A checkout stamps patches/ with the current time, which would
+      # rebuild them, so they get one old time and their contents are in the key.
+      - name: Old times on patches/
+        shell: bash
+        run: find patches -exec touch -h -d @946684800 {} +
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 10
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-${{ hashFiles('Cargo.lock', 'tools/rdp-fixture/Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The Windows code, linted here because a Windows runner compiles more slowly.
+      - name: Clippy for Windows
+        run: cargo-zigbuild clippy --workspace --all-targets --locked --target x86_64-pc-windows-gnu -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+
+  windows:
+    name: Windows tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust toolchain
+        shell: bash
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal -t i686-pc-windows-msvc && rustup default "$RUST_VERSION"
+      # The dependencies' builds and the RDP fixture, kept per patches/ and lock files; a changed lock
+      # starts from the last cache. A checkout stamps patches/ with the current time, which would
+      # rebuild them, so they get one old time and their contents are in the key.
+      - name: Old times on patches/
+        shell: bash
+        run: find patches -exec touch -h -d @946684800 {} +
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 10
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-${{ hashFiles('Cargo.lock', 'tools/rdp-fixture/Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-
       - name: Test
         run: cargo test --workspace --locked
       - name: 32-bit native device helper
-        if: runner.os == 'Windows'
-        run: |
-          rustup target add i686-pc-windows-msvc
-          cargo build --locked -p native-device --target i686-pc-windows-msvc
+        run: cargo build --locked -p native-device --target i686-pc-windows-msvc

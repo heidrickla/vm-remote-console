@@ -39,10 +39,28 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/$f"
           echo "494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$HOME/.cargo/bin" nfpm
+      # The dependencies' builds, kept per patches/ and Cargo.lock. A tag reads the cache of the main
+      # branch, which a run started by hand there leaves. A checkout stamps patches/ with the current
+      # time, which would rebuild them, so they get one old time and their contents are in the key.
+      - name: Old times on patches/
+        shell: bash
+        run: find patches -exec touch -h -d @946684800 {} +
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 10
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: release-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: release-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-
       - name: Build
         run: |
+          packaging/licenses.sh x86_64-unknown-linux-gnu &
+          licenses=$!
           cargo build --release --locked -p vm-remote-console
-          packaging/licenses.sh x86_64-unknown-linux-gnu
+          wait "$licenses"
       - name: Package
         run: |
           mkdir dist older
@@ -76,13 +94,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The dependencies' builds, kept per patches/ and Cargo.lock. A tag reads the cache of the main
+      # branch, which a run started by hand there leaves. A checkout stamps patches/ with the current
+      # time, which would rebuild them, so they get one old time and their contents are in the key.
+      - name: Old times on patches/
+        shell: bash
+        run: find patches -exec touch -h -d @946684800 {} +
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 10
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: release-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: release-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('patches/**') }}-
       - name: Build
         shell: bash
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --target i686-pc-windows-msvc && rustup default "$RUST_VERSION"
+          # Beside the build: it starts several programs per crate, which took 55 s here.
+          packaging/licenses.sh x86_64-pc-windows-msvc &
+          licenses=$!
           cargo build --release --locked -p vm-remote-console --target x86_64-pc-windows-msvc
           cargo build --release --locked -p native-device --target i686-pc-windows-msvc
-          packaging/licenses.sh x86_64-pc-windows-msvc
+          wait "$licenses"
       # WiX 5: version 6 and later ask for a maintenance fee.
       - name: Package
         shell: bash
