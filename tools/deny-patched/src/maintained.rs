@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use super::{array, field, str_field};
 
-const FORGE_REVISION: &str = "d48b15ef402cc8f263ab04aa35cd52a092c2538f";
+const FORGE_REVISION: &str = "4aa7ca994901a1681258b72f49798ec976a15101";
 
 struct Snapshot {
     name: &'static str,
@@ -20,22 +20,34 @@ struct Snapshot {
 
 const SNAPSHOTS: &[Snapshot] = &[
     Snapshot {
-        name: "zvariant",
-        version: "5.15.1",
-        path: "patches/zvariant-5.15.1",
-        digest: "ee3c81c439476f2c18457515e1544aebec028703826b2fa27e73ade27a59d513",
+        name: "atspi",
+        version: "0.30.0",
+        path: "patches/atspi-0.30.0",
+        digest: "cc7b4e8b3722878baeaacb79f412288b170064f58717dfe64f860ed018a56e1a",
     },
     Snapshot {
-        name: "zvariant_derive",
-        version: "5.15.1",
-        path: "patches/zvariant_derive-5.15.1",
-        digest: "5995fb33d4fd781f1985d2cb120efeb8ba4a78cb39b0e03b2c4d861a8c7d33fa",
+        name: "atspi-common",
+        version: "0.14.0",
+        path: "patches/atspi-common-0.14.0",
+        digest: "8c0f4d1c7732d9753c2d698b62d6efbb80bb8042a5cbca97dd94e9d464ab2941",
     },
     Snapshot {
-        name: "zbus_names",
-        version: "4.3.5",
-        path: "patches/zbus_names-4.3.5",
-        digest: "2f7f99762842d86a58f15b57d8811da4c228f7bc5f88a2625b393806c2712624",
+        name: "atspi-proxies",
+        version: "0.14.0",
+        path: "patches/atspi-proxies-0.14.0",
+        digest: "bdee1d6bbd7aac2bdd81777924928a777fc29a05757b6590253fe02cfc3311ef",
+    },
+    Snapshot {
+        name: "accesskit_atspi_common",
+        version: "0.21.2",
+        path: "patches/accesskit_atspi_common-0.21.2",
+        digest: "34f0eb4a7dcdbe86fa3cb07792db01b80e5b11e92660fc1a93dbea2d12c3c8c6",
+    },
+    Snapshot {
+        name: "accesskit_unix",
+        version: "0.24.2",
+        path: "patches/accesskit_unix-0.24.2",
+        digest: "2b9f4d014f41c57a0728d4f96e8fc67235c64408a1f61709cefeb912b2e2042a",
     },
 ];
 
@@ -191,11 +203,15 @@ targets = ["x86_64-unknown-linux-gnu"]
         let manifest = source.join("Cargo.toml");
         fs::write(
             &manifest,
-            "[package]\nname = \"zvariant\"\nversion = \"5.15.1\"\n",
+            format!(
+                "[package]\nname = \"{}\"\nversion = \"{}\"\n",
+                SNAPSHOTS[0].name, SNAPSHOTS[0].version
+            ),
         )
         .unwrap();
         let mut graph = json!({"packages": [{
-            "id": "a", "name": "zvariant", "version": "5.15.1", "source": super::super::CRATES_IO,
+            "id": "a", "name": SNAPSHOTS[0].name, "version": SNAPSHOTS[0].version,
+            "source": super::super::CRATES_IO,
             "manifest_path": manifest,
         }]});
         assert!(
@@ -212,11 +228,11 @@ targets = ["x86_64-unknown-linux-gnu"]
     fn maintenance_keeps_registry_namesakes_and_other_patches_as_published() {
         let identity = super::super::CRATES_IO;
         let mut graph = json!({"packages": [
-            {"id": "local-zvariant", "name": "zvariant", "source": identity},
-            {"id": "registry-zvariant", "name": "zvariant", "source": identity},
+            {"id": "local-atspi", "name": "atspi", "source": identity},
+            {"id": "registry-atspi", "name": "atspi", "source": identity},
             {"id": "other-patch", "name": "unrelated", "source": identity}
         ]});
-        use_actual_sources(&mut graph, &BTreeSet::from(["local-zvariant".into()]));
+        use_actual_sources(&mut graph, &BTreeSet::from(["local-atspi".into()]));
         assert!(graph["packages"][0]["source"].is_null());
         assert_eq!(graph["packages"][1]["source"], identity);
         assert_eq!(graph["packages"][2]["source"], identity);

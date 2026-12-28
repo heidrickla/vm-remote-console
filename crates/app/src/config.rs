@@ -2,6 +2,7 @@
 //! storage in the Windows credential store.
 
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -418,8 +419,26 @@ impl Config {
 
 const SERVICE: &str = "vm-remote-console";
 
-fn entry_for(host: &str, username: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(
+/// Makes the operating system's credential store the one entries use, once per process.
+fn use_native_store() -> Result<(), String> {
+    static STORE: LazyLock<Result<(), String>> = LazyLock::new(|| {
+        #[cfg(target_os = "linux")]
+        let store = zbus_secret_service_keyring_store::Store::new();
+        #[cfg(windows)]
+        let store = windows_native_keyring_store::Store::new();
+        #[cfg(not(any(target_os = "linux", windows)))]
+        let store = Err::<std::sync::Arc<keyring_core::CredentialStore>, _>(
+            keyring_core::Error::NoDefaultStore,
+        );
+        keyring_core::set_default_store(store.map_err(|e| e.to_string())?);
+        Ok(())
+    });
+    STORE.clone()
+}
+
+fn entry_for(host: &str, username: &str) -> Result<keyring_core::Entry, String> {
+    use_native_store()?;
+    keyring_core::Entry::new(
         SERVICE,
         &format!("{}/{username}", host.to_ascii_lowercase()),
     )
@@ -435,14 +454,14 @@ pub fn load_password(host: &str, username: &str) -> Result<Option<String>, Strin
     let entry = entry_for(host, username)?;
     match entry.get_password() {
         Ok(p) => Ok(Some(p)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(keyring_core::Error::NoEntry) => Ok(None),
         Err(e) => Err(e.to_string()),
     }
 }
 
 pub fn delete_password(host: &str, username: &str) -> Result<(), String> {
     match entry_for(host, username)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.to_string()),
     }
 }

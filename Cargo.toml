@@ -8,9 +8,11 @@ exclude = [
     "patches/winscard",
     "patches/sctk-adwaita",
     "patches/pin-utils-0.1.1",
-    "patches/zvariant-5.15.1",
-    "patches/zvariant_derive-5.15.1",
-    "patches/zbus_names-4.3.5",
+    "patches/atspi-0.30.0",
+    "patches/atspi-common-0.14.0",
+    "patches/atspi-proxies-0.14.0",
+    "patches/accesskit_atspi_common-0.21.2",
+    "patches/accesskit_unix-0.24.2",
 ]
 
 [workspace.package]
@@ -39,7 +41,9 @@ log = "0.4"
 env_logger = "0.11"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 dirs = "7"
-keyring = "4"
+keyring-core = "1"
+zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
+windows-native-keyring-store = "1"
 cpal = "0.18"
 eframe = "0.38"
 egui = "0.38"
@@ -57,11 +61,14 @@ opt-level = 3
 
 # russh-util 0.52.0 without chrono (RUSTSEC-2026-0543): see patches/README.md.
 [patch.crates-io]
-# In-house crates from heidrickla/maintained-rust-crates at d48b15ef402cc8f263ab04aa35cd52a092c2538f.
+# In-house crates from heidrickla/maintained-rust-crates at 4aa7ca994901a1681258b72f49798ec976a15101.
 pin-utils = { path = "patches/pin-utils-0.1.1" }
-zvariant = { path = "patches/zvariant-5.15.1" }
-zvariant_derive = { path = "patches/zvariant_derive-5.15.1" }
-zbus_names = { path = "patches/zbus_names-4.3.5" }
+# accesskit_unix and the crates it uses, on zbus 6 (RUSTSEC-2026-0724): see patches/README.md.
+atspi = { path = "patches/atspi-0.30.0" }
+atspi-common = { path = "patches/atspi-common-0.14.0" }
+atspi-proxies = { path = "patches/atspi-proxies-0.14.0" }
+accesskit_atspi_common = { path = "patches/accesskit_atspi_common-0.21.2" }
+accesskit_unix = { path = "patches/accesskit_unix-0.24.2" }
 russh-util = { path = "patches/russh-util" }
 # Keep the two RDP library paths and SSH on the same stable RSA dependency family.
 picky = { path = "patches/picky" }

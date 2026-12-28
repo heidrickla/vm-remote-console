@@ -14,14 +14,20 @@ Each snapshot is from its namesake fork. The vendored SSPI `Cargo.toml` keeps th
 
 `sctk-adwaita` 0.10.1 is the crates.io release with its title text drawn by 0.11.1's skrifa renderer in place of ab_glyph, which removes ttf-parser (RUSTSEC-2026-0192) from the graph. winit 0.30 needs the 0.10 API, so only the title renderer and its dependencies change; the patch's `Cargo.toml` header lists the changes.
 
-The pinned zbus 5 family and Apple-target pin-utils are maintained in private Forge
-`heidrickla/maintained-rust-crates` at `d48b15ef402cc8f263ab04aa35cd52a092c2538f`. The workspace
+Five crates between eframe and zbus, and Apple-target pin-utils, are maintained in private Forge
+`heidrickla/maintained-rust-crates` at `4aa7ca994901a1681258b72f49798ec976a15101`. The workspace
 and standalone RDP fixture use local snapshots so clean builds can resolve them
 without private Forge credentials. The maintained source repository holds the
 standalone test lockfiles and the original pin-utils workflow. That workflow
 is excluded from the consumer snapshot.
 
-For the three D-Bus crates, the consumer source is identical to that Forge
+`accesskit_unix` 0.24.2, `accesskit_atspi_common` 0.21.2, `atspi` 0.30.0, `atspi-common` 0.14.0
+and `atspi-proxies` 0.14.0 are those releases ported to zbus 6. The releases need zbus 5, where a
+message with an unknown header field ends the D-Bus connection (RUSTSEC-2026-0724, fixed in zbus
+6.9.0). Each crate's `Cargo.toml` header lists its changes. Drop all five when AccessKit releases an
+`accesskit_unix` on zbus 6.
+
+For these five D-Bus crates, the consumer source is identical to that Forge
 revision with the standalone `Cargo.lock` omitted. The consumer's own lock
 controls what the app builds. When an in-house snapshot changes, compare the
 source with its new reviewed Forge revision and update the expected digest in
