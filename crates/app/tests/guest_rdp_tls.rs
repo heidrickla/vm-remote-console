@@ -114,3 +114,64 @@ async fn rdp_tls_identity_gates_credential_exchange_and_hides_the_pre_tls_userna
         }
     }
 }
+
+#[tokio::test]
+async fn rdp_refuses_standard_security_downgrade_before_sending_credentials() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut header = [0; 4];
+        socket.read_exact(&mut header).await.unwrap();
+        let size = usize::from(u16::from_be_bytes([header[2], header[3]]));
+        assert!((4..4096).contains(&size));
+        let mut request = vec![0; size - 4];
+        socket.read_exact(&mut request).await.unwrap();
+        assert!(!String::from_utf8_lossy(&request).contains("fixture-account"));
+        // The new IronRDP release supports Standard RDP Security on opt-in transports.
+        // Our network client must still reject the server's plaintext selection.
+        let response = ironrdp_core::encode_vec(&ironrdp_pdu::x224::X224(
+            ironrdp_pdu::nego::ConnectionConfirm::Response {
+                flags: ironrdp_pdu::nego::ResponseFlags::empty(),
+                protocol: ironrdp_pdu::nego::SecurityProtocol::empty(),
+            },
+        ))
+        .unwrap();
+        socket.write_all(&response).await.unwrap();
+        let mut next = [0; 1];
+        match tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut next)).await
+        {
+            Ok(Ok(0)) => (),
+            Ok(Err(error)) if error.kind() == std::io::ErrorKind::ConnectionReset => (),
+            other => panic!("unexpected traffic or stalled connection after downgrade: {other:?}"),
+        }
+    });
+    let profile = GuestProfile {
+        id: 1,
+        connection: "fixture-vc".into(),
+        vm: "vm-1".into(),
+        name: "RDP fixture".into(),
+        protocol: Protocol::Rdp,
+        hostname: "127.0.0.1".into(),
+        port,
+        username: "fixture-account".into(),
+        ..Default::default()
+    };
+    let (_, commands) = mpsc::unbounded_channel();
+    let (events, _) = mpsc::channel(8);
+    let fb = Arc::new(Mutex::new(mks::Framebuffer::new(0, 0, String::new())));
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        guest_session::rdp::run(
+            profile,
+            Zeroizing::new("fixture-only-value".into()),
+            fb,
+            commands,
+            &events,
+        ),
+    )
+    .await
+    .expect("client must promptly reject downgrade");
+    assert!(result.is_err());
+    server.await.unwrap();
+}

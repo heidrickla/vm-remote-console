@@ -2,8 +2,8 @@
 use crate::guest_profiles::GuestProfile;
 use anyhow::{bail, Context};
 use ironrdp_connector::{
-    connection_activation::ConnectionActivationState, ClientConnector, Config, Credentials,
-    DesktopSize,
+    connection_activation::ConnectionActivationState, AudioPlaybackMode, ClientConnector, Config,
+    Credentials, DesktopSize,
 };
 use ironrdp_core::WriteBuf;
 use ironrdp_graphics::image_processing::PixelFormat;
@@ -23,6 +23,10 @@ use tokio::sync::mpsc;
 use x509_cert::der::Decode;
 use zeroize::Zeroizing;
 
+#[expect(
+    deprecated,
+    reason = "IronRDP still requires its legacy audio field; explicit audio_playback_mode takes precedence"
+)]
 fn config(profile: &GuestProfile, secret: &str) -> Config {
     Config {
         desktop_size: DesktopSize {
@@ -65,14 +69,71 @@ fn config(profile: &GuestProfile, secret: &str) -> Config {
         autologon: true,
         enable_audio_playback: false,
         enable_audio_capture: false,
+        redirect_multiple_audio_devices: false,
+        audio_playback_mode: Some(AudioPlaybackMode::Disabled),
         performance_flags: Default::default(),
         license_cache: None,
         timezone_info: Default::default(),
+        dynamic_time_zone: None,
         compression_type: None,
         enable_server_pointer: true,
         pointer_software_rendering: false,
         multitransport_flags: None,
         support_dyn_vc_gfx_protocol: false,
+        rdp_version: gcc::RdpVersion::V5_PLUS,
+    }
+}
+
+// Keep the finalization future Send on our existing Tokio task. IronRDP 0.14's
+// generic multitransport callback is not Send under the current Rust toolchain.
+// We advertise TCP only and use its public connector/CredSSP transitions, never
+// accepting a request to open another transport or bypass the verified TLS stream.
+async fn finalize_tcp<S>(
+    _upgraded: ironrdp_tokio::Upgraded,
+    mut connector: ClientConnector,
+    framed: &mut ironrdp_tokio::TokioFramed<S>,
+    server_name: ironrdp_connector::ServerName,
+    public_key: Vec<u8>,
+) -> anyhow::Result<ironrdp_connector::ConnectionOutcome>
+where
+    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Sync + Send + Unpin,
+{
+    use ironrdp_connector::credssp::{CredsspAuth, CredsspSequence};
+    let mut buf = WriteBuf::new();
+    if connector.should_perform_credssp() {
+        // The previous connect_finalize(None) also selected NTLM.
+        let (sequence, request) = CredsspSequence::init_for_connector(
+            &connector,
+            server_name,
+            public_key,
+            CredsspAuth::Ntlm,
+        )?;
+        let sequence = ironrdp_tokio::perform_credssp_with_context(
+            framed,
+            &mut ironrdp_tokio::reqwest::ReqwestNetworkClient::new(),
+            &mut buf,
+            sequence,
+            request,
+        )
+        .await?;
+        connector.complete_credssp(sequence)?;
+    }
+    loop {
+        if connector.should_perform_multitransport() {
+            ironrdp_tokio::complete_multitransport(
+                &mut connector,
+                framed,
+                ironrdp_connector::MultitransportResult::Failure(
+                    ironrdp_pdu::rdp::multitransport::MultitransportResponsePdu::E_ABORT,
+                ),
+            )
+            .await?;
+            continue;
+        }
+        ironrdp_tokio::single_sequence_step(framed, &mut connector, &mut buf).await?;
+        if let Some(outcome) = connector.state.take_outcome() {
+            return Ok(outcome);
+        }
     }
 }
 
@@ -134,14 +195,12 @@ pub async fn run_with_proxy(
             .to_vec();
         let upgraded = ironrdp_tokio::mark_as_upgraded(upgrade, &mut connector);
         let mut framed = TokioFramed::new_with_leftover(tls, leftover);
-        let outcome = ironrdp_tokio::connect_finalize(
+        let outcome = finalize_tcp(
             upgraded,
             connector,
             &mut framed,
-            &mut ironrdp_tokio::reqwest::ReqwestNetworkClient::new(),
             mks::proxy::destination_host(&profile.hostname)?.into(),
             key,
-            None,
         )
         .await?;
         Ok::<_, anyhow::Error>((framed, outcome.into_connected()?))
