@@ -32,3 +32,18 @@ private = { ignore = true }
 
 [advisories]
 unmaintained = "all"
+
+[bans]
+# These types cross the native client/session boundary. Keep the independent
+# test server on its own lockfile and allow different minors across crate names.
+deny = [
+    { crate = "ironrdp-connector", deny-multiple-versions = true },
+    { crate = "ironrdp-core", deny-multiple-versions = true },
+    { crate = "ironrdp-displaycontrol", deny-multiple-versions = true },
+    { crate = "ironrdp-dvc", deny-multiple-versions = true },
+    { crate = "ironrdp-graphics", deny-multiple-versions = true },
+    { crate = "ironrdp-pdu", deny-multiple-versions = true },
+    { crate = "ironrdp-session", deny-multiple-versions = true },
+    { crate = "ironrdp-svc", deny-multiple-versions = true },
+    { crate = "ironrdp-tokio", deny-multiple-versions = true },
+]
