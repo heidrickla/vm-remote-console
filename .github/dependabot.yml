@@ -2,6 +2,12 @@ version: 2
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
+    # The session, connector and graphics crates exchange version-specific Rust types.
+    groups:
+      ironrdp:
+        applies-to: version-updates
+        patterns:
+          - "ironrdp-*"
     schedule:
       interval: "weekly"
     cooldown:

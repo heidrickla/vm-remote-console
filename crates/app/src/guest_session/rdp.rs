@@ -429,6 +429,23 @@ pub fn input(command: Command, previous: &mut u32) -> Vec<FastPathInputEvent> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rdp_config_enables_tls_and_credssp_without_plaintext_or_multitransport() {
+        let cfg = config(&GuestProfile::default(), "fixture");
+        assert!(cfg.enable_tls);
+        assert!(cfg.enable_credssp);
+        assert!(!cfg.enable_standard_rdp_security);
+        assert!(cfg.multitransport_flags.is_none());
+    }
+
+    #[test]
+    fn rdp_desktop_matches_the_framebuffer_for_odd_widths() {
+        let image = desktop(321, 17).unwrap();
+        assert_eq!((image.width(), image.height()), (321, 17));
+        assert_eq!(image.data().len(), 321 * 17 * 4);
+    }
+
     #[test]
     fn rdp_input_preserves_button_transitions_extended_keys_and_unicode_units() {
         let mut previous = 0;
