@@ -437,6 +437,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn native_guest_profile_credential_survives_reload_and_is_removed_with_profile() {
+        let _fixture = crate::config::NATIVE_CREDENTIAL_FIXTURE.lock().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let path = Some(dir.path().join("config.toml"));
         let mut config = Config::default();
@@ -445,7 +446,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos() as u64;
-        p.connection = "vmrc-guest-credential-fixture.test".into();
+        p.connection = format!("vmrc-guest-credential-fixture-{}.test", std::process::id());
         let scope = p.credential_scope();
         struct Cleanup(String);
         impl Drop for Cleanup {

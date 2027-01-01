@@ -445,12 +445,29 @@ fn entry_for(host: &str, username: &str) -> Result<keyring_core::Entry, String> 
     .map_err(|e| e.to_string())
 }
 
+// The Windows keyring backend documents unreliable ordering when concurrent
+// threads access the same entry. Keep native operations serialized in-process,
+// including the delete/readback pair.
+#[cfg(windows)]
+static WINDOWS_CREDENTIAL_IO: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(windows)]
+fn lock_windows_credential_io() -> Result<std::sync::MutexGuard<'static, ()>, String> {
+    WINDOWS_CREDENTIAL_IO
+        .lock()
+        .map_err(|_| "Windows credential store operation interrupted".to_owned())
+}
+
 pub fn save_password(host: &str, username: &str, password: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    let _io = lock_windows_credential_io()?;
     let entry = entry_for(host, username)?;
     entry.set_password(password).map_err(|e| e.to_string())
 }
 
 pub fn load_password(host: &str, username: &str) -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    let _io = lock_windows_credential_io()?;
     let entry = entry_for(host, username)?;
     match entry.get_password() {
         Ok(p) => Ok(Some(p)),
@@ -459,12 +476,55 @@ pub fn load_password(host: &str, username: &str) -> Result<Option<String>, Strin
     }
 }
 
+// A successful native delete is not enough: hosted Windows tests have read
+// back a still-present entry after it returned Ok. Verify existence without
+// requesting its password. Only retry the same entry while it remains visible;
+// never let an unverified deletion commit the caller's configuration change.
+#[cfg(any(windows, test))]
+fn delete_and_verify(
+    mut delete: impl FnMut() -> keyring_core::Result<()>,
+    mut absent: impl FnMut() -> keyring_core::Result<bool>,
+) -> Result<(), String> {
+    for attempt in 0..3 {
+        match delete() {
+            Ok(()) | Err(keyring_core::Error::NoEntry) => (),
+            Err(e) => return Err(e.to_string()),
+        }
+        if absent().map_err(|e| e.to_string())? {
+            return Ok(());
+        }
+        if attempt < 2 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+    Err("Credential store could not verify deletion".to_owned())
+}
+
 pub fn delete_password(host: &str, username: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let _io = lock_windows_credential_io()?;
+        let entry = entry_for(host, username)?;
+        delete_and_verify(
+            || entry.delete_credential(),
+            || match entry.get_attributes() {
+                Ok(_) => Ok(false),
+                Err(keyring_core::Error::NoEntry) => Ok(true),
+                Err(e) => Err(e),
+            },
+        )
+    }
+    #[cfg(not(windows))]
     match entry_for(host, username)?.delete_credential() {
         Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.to_string()),
     }
 }
+
+// Serialize the full native round-trip fixtures (not other workspace tests).
+// Cleanup guards are dropped before this fixture lock is released.
+#[cfg(all(windows, test))]
+pub(crate) static NATIVE_CREDENTIAL_FIXTURE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub trait PasswordStore: Send + Sync {
     fn load(&self, host: &str, username: &str) -> Result<Option<String>, String>;
@@ -564,9 +624,45 @@ mod tests {
         assert_eq!(config.group_for_vm("a.test", "vm-1"), None);
         assert!(config.groups_for("b.test").next().is_some());
     }
+    #[test]
+    fn native_delete_requires_absence_even_after_success_or_no_entry() {
+        for first_delete_missing in [false, true] {
+            let mut deletes = 0;
+            let mut reads = 0;
+            delete_and_verify(
+                || {
+                    deletes += 1;
+                    if first_delete_missing && deletes == 1 {
+                        Err(keyring_core::Error::NoEntry)
+                    } else {
+                        Ok(())
+                    }
+                },
+                || {
+                    reads += 1;
+                    Ok(reads == 2)
+                },
+            )
+            .unwrap();
+            assert_eq!((deletes, reads), (2, 2));
+        }
+        let mut attempts = 0;
+        let error = delete_and_verify(
+            || {
+                attempts += 1;
+                Ok(())
+            },
+            || Ok(false),
+        )
+        .unwrap_err();
+        assert_eq!(attempts, 3);
+        assert_eq!(error, "Credential store could not verify deletion");
+    }
+
     #[cfg(windows)]
     #[test]
     fn native_password_store_round_trip_is_persistent_and_removable() {
+        let _fixture = NATIVE_CREDENTIAL_FIXTURE.lock().unwrap();
         let username = format!(
             "fixture-{}-{}",
             std::process::id(),
